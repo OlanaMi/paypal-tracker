@@ -1,0 +1,558 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>PayPal → Lunch Money</title>
+    <style>
+      :root {
+        --bg: #0f172a;
+        --panel: #1e293b;
+        --border: #334155;
+        --text: #e2e8f0;
+        --muted: #94a3b8;
+        --accent: #38bdf8;
+        --ok: #22c55e;
+        --warn: #f59e0b;
+        --err: #ef4444;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        padding: 20px;
+        font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        font-size: 14px;
+        line-height: 1.45;
+      }
+      .container {
+        max-width: 1080px;
+        margin: 0 auto;
+      }
+      header {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 16px;
+        flex-wrap: wrap;
+      }
+      h1 {
+        margin: 0;
+        font-size: 20px;
+      }
+      .subtitle {
+        color: var(--muted);
+        font-size: 12px;
+      }
+      .tabs {
+        display: flex;
+        gap: 8px;
+        margin-bottom: 16px;
+      }
+      .tab {
+        padding: 8px 14px;
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        color: var(--text);
+        cursor: pointer;
+      }
+      .tab.active {
+        border-color: var(--accent);
+        color: var(--accent);
+      }
+      .panel {
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 16px;
+        margin-bottom: 16px;
+      }
+      .actions {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        flex-wrap: wrap;
+      }
+      button {
+        padding: 8px 14px;
+        border-radius: 8px;
+        border: 1px solid var(--border);
+        background: #334155;
+        color: var(--text);
+        font-weight: 600;
+        cursor: pointer;
+      }
+      button.primary {
+        background: #0284c7;
+        border-color: #0369a1;
+      }
+      button.apply {
+        background: #15803d;
+        border-color: #166534;
+      }
+      button:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+      }
+      .status {
+        margin-top: 12px;
+        color: var(--muted);
+        font-size: 13px;
+      }
+      .status.error {
+        color: var(--err);
+      }
+      .violation {
+        border-left: 4px solid var(--err);
+        background: rgba(239, 68, 68, 0.08);
+        padding: 10px 12px;
+        border-radius: 6px;
+        margin-bottom: 10px;
+      }
+      .violation.warning {
+        border-left-color: var(--warn);
+        background: rgba(245, 158, 11, 0.08);
+      }
+      .badge {
+        display: inline-block;
+        padding: 2px 6px;
+        font-size: 11px;
+        font-weight: 700;
+        border-radius: 4px;
+        background: #334155;
+        margin-right: 6px;
+      }
+      .v-title {
+        font-weight: 600;
+        margin-top: 4px;
+      }
+      .v-detail {
+        color: var(--muted);
+        font-size: 12px;
+        margin-top: 3px;
+        white-space: pre-wrap;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 13px;
+      }
+      th,
+      td {
+        text-align: left;
+        padding: 8px;
+        border-bottom: 1px solid var(--border);
+        vertical-align: top;
+      }
+      th {
+        color: var(--muted);
+        font-weight: 600;
+      }
+      .mono {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 12px;
+      }
+      .field {
+        margin-bottom: 12px;
+      }
+      .field label {
+        display: block;
+        font-weight: 600;
+        margin-bottom: 4px;
+      }
+      .field input,
+      .field textarea {
+        width: 100%;
+        padding: 8px 10px;
+        border-radius: 6px;
+        border: 1px solid var(--border);
+        background: var(--bg);
+        color: var(--text);
+        font-family: inherit;
+      }
+      .field textarea {
+        min-height: 110px;
+        resize: vertical;
+      }
+      .hint {
+        color: var(--muted);
+        font-size: 12px;
+        margin-top: 3px;
+      }
+      .hidden {
+        display: none;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <header>
+        <div>
+          <h1>PayPal → Lunch Money</h1>
+          <div class="subtitle">On-demand · Read-only Gmail (in:all, gmail.readonly) · Payee override + auto-categorized: paypal</div>
+        </div>
+      </header>
+
+      <div class="tabs">
+        <button id="tab-sync" class="tab active" type="button">Sync</button>
+        <button id="tab-settings" class="tab" type="button">Settings</button>
+      </div>
+
+      <section id="view-sync">
+        <div class="panel">
+          <div class="actions">
+            <button id="btn-scan" class="primary" type="button">Scan &amp; Preview</button>
+            <button id="btn-apply" class="apply" type="button" disabled>Apply 0 Updates</button>
+            <button id="btn-copy-log" type="button" disabled>Copy Debug Log</button>
+          </div>
+          <div id="status" class="status">Ready. Click "Scan &amp; Preview" to inspect unreviewed PayPal transactions.</div>
+        </div>
+
+        <div id="violations-panel" class="panel hidden">
+          <h2 id="violations-heading" style="margin: 0 0 12px; font-size: 15px">Violations</h2>
+          <div id="violations-list"></div>
+        </div>
+
+        <div id="preview-panel" class="panel hidden">
+          <h2 id="preview-heading" style="margin: 0 0 12px; font-size: 15px">Planned Updates</h2>
+          <div style="overflow-x: auto">
+            <table>
+              <thead>
+                <tr>
+                  <th><input id="chk-all" type="checkbox" checked /></th>
+                  <th>Date</th>
+                  <th>Amount</th>
+                  <th>New Payee</th>
+                  <th>Category</th>
+                  <th>Notes</th>
+                  <th>Match</th>
+                </tr>
+              </thead>
+              <tbody id="preview-body"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div id="apply-panel" class="panel hidden">
+          <h2 style="margin: 0 0 10px; font-size: 15px">Apply Results</h2>
+          <div id="apply-summary" class="status" style="margin-top: 0"></div>
+          <div id="apply-list" style="margin-top: 10px"></div>
+        </div>
+      </section>
+
+      <section id="view-settings" class="hidden">
+        <div class="panel">
+          <div class="field">
+            <label for="in-lm-token">Lunch Money API v2 Token</label>
+            <input id="in-lm-token" type="password" placeholder="Leave blank to keep existing token" autocomplete="off" />
+            <div id="hint-lm-token" class="hint"></div>
+          </div>
+          <div class="field">
+            <label for="in-gemini-key">Gemini API Key</label>
+            <input id="in-gemini-key" type="password" placeholder="Leave blank to keep existing key" autocomplete="off" />
+            <div id="hint-gemini-key" class="hint"></div>
+          </div>
+          <div class="field">
+            <label for="in-gemini-model">Gemini Model</label>
+            <input id="in-gemini-model" type="text" value="gemini-3.5-flash-lite" />
+          </div>
+          <div class="field">
+            <label for="in-lookback">Lookback Days</label>
+            <input id="in-lookback" type="number" min="1" max="365" value="45" />
+          </div>
+          <div class="field">
+            <label for="in-hints">Category Hints (optional)</label>
+            <textarea id="in-hints" placeholder="e.g. Valve Corporation -> Gaming; Example Bistro -> Restaurants"></textarea>
+            <div class="hint">Stored in UserProperties (&lt; 9 KB UTF-8). Sent only to Gemini during classification.</div>
+          </div>
+          <div class="actions">
+            <button id="btn-save-settings" class="primary" type="button">Save Settings</button>
+          </div>
+          <div id="settings-status" class="status"></div>
+        </div>
+      </section>
+    </div>
+
+    <script>
+      (function () {
+        var state = {
+          plannedUpdates: [],
+          selectedTxIds: new Set(),
+          lastDebugLog: null,
+        };
+
+        function $(id) {
+          return document.getElementById(id);
+        }
+
+        function setStatus(text, isError) {
+          var el = $("status");
+          el.textContent = text;
+          el.className = isError ? "status error" : "status";
+        }
+
+        function updateApplyButton() {
+          var count = state.selectedTxIds.size;
+          var btn = $("btn-apply");
+          btn.textContent = "Apply " + count + " Update" + (count === 1 ? "" : "s");
+          btn.disabled = count === 0;
+        }
+
+        function renderViolations(violations) {
+          var panel = $("violations-panel");
+          var list = $("violations-list");
+          list.textContent = "";
+          if (!violations || violations.length === 0) {
+            panel.classList.add("hidden");
+            return;
+          }
+          $("violations-heading").textContent = "Violations (" + violations.length + ") — affected transactions left unreviewed";
+          for (var i = 0; i < violations.length; i++) {
+            var v = violations[i];
+            var box = document.createElement("div");
+            box.className = v.severity === "warning" ? "violation warning" : "violation";
+
+            var meta = document.createElement("div");
+            var bInv = document.createElement("span");
+            bInv.className = "badge";
+            bInv.textContent = v.invariant;
+            var bCode = document.createElement("span");
+            bCode.className = "badge";
+            bCode.textContent = v.code;
+            meta.appendChild(bInv);
+            meta.appendChild(bCode);
+
+            var title = document.createElement("div");
+            title.className = "v-title";
+            title.textContent = v.title;
+
+            var detail = document.createElement("div");
+            detail.className = "v-detail";
+            detail.textContent = v.detail;
+
+            box.appendChild(meta);
+            box.appendChild(title);
+            box.appendChild(detail);
+            list.appendChild(box);
+          }
+          panel.classList.remove("hidden");
+        }
+
+        function renderPreview(updates) {
+          state.plannedUpdates = updates || [];
+          state.selectedTxIds = new Set(state.plannedUpdates.map(function (u) { return u.txId; }));
+          var panel = $("preview-panel");
+          var body = $("preview-body");
+          body.textContent = "";
+
+          if (state.plannedUpdates.length === 0) {
+            panel.classList.add("hidden");
+            updateApplyButton();
+            return;
+          }
+
+          $("preview-heading").textContent = "Planned Updates (" + state.plannedUpdates.length + ")";
+          $("chk-all").checked = true;
+
+          state.plannedUpdates.forEach(function (u) {
+            var tr = document.createElement("tr");
+
+            var tdChk = document.createElement("td");
+            var chk = document.createElement("input");
+            chk.type = "checkbox";
+            chk.checked = true;
+            chk.addEventListener("change", function () {
+              if (chk.checked) state.selectedTxIds.add(u.txId);
+              else state.selectedTxIds.delete(u.txId);
+              updateApplyButton();
+            });
+            tdChk.appendChild(chk);
+
+            var tdDate = document.createElement("td");
+            tdDate.className = "mono";
+            tdDate.textContent = u.date;
+
+            var tdAmt = document.createElement("td");
+            tdAmt.className = "mono";
+            tdAmt.textContent = u.amountEur;
+
+            var tdPayee = document.createElement("td");
+            tdPayee.textContent = u.payee;
+
+            var tdCat = document.createElement("td");
+            tdCat.textContent = u.categoryLabel;
+
+            var tdNotes = document.createElement("td");
+            tdNotes.textContent = u.notes;
+
+            var tdMatch = document.createElement("td");
+            tdMatch.className = "mono";
+            tdMatch.textContent = u.matchTier + (u.templateId ? " / " + u.templateId : "");
+
+            tr.appendChild(tdChk);
+            tr.appendChild(tdDate);
+            tr.appendChild(tdAmt);
+            tr.appendChild(tdPayee);
+            tr.appendChild(tdCat);
+            tr.appendChild(tdNotes);
+            tr.appendChild(tdMatch);
+            body.appendChild(tr);
+          });
+
+          panel.classList.remove("hidden");
+          updateApplyButton();
+        }
+
+        function loadSettings() {
+          google.script.run
+            .withSuccessHandler(function (s) {
+              $("hint-lm-token").textContent = s.hasLmToken ? "Configured (" + s.lmTokenHint + ")" : "Not configured";
+              $("hint-gemini-key").textContent = s.hasGeminiApiKey ? "Configured (" + s.geminiApiKeyHint + ")" : "Not configured";
+              $("in-gemini-model").value = s.geminiModel || "gemini-3.5-flash-lite";
+              $("in-lookback").value = s.lookbackDays || 45;
+              $("in-hints").value = s.categoryHints || "";
+            })
+            .withFailureHandler(function (err) {
+              $("settings-status").textContent = "Failed to load settings: " + (err && err.message ? err.message : err);
+              $("settings-status").className = "status error";
+            })
+            .getSettings();
+        }
+
+        $("tab-sync").addEventListener("click", function () {
+          $("tab-sync").classList.add("active");
+          $("tab-settings").classList.remove("active");
+          $("view-sync").classList.remove("hidden");
+          $("view-settings").classList.add("hidden");
+        });
+
+        $("tab-settings").addEventListener("click", function () {
+          $("tab-settings").classList.add("active");
+          $("tab-sync").classList.remove("active");
+          $("view-settings").classList.remove("hidden");
+          $("view-sync").classList.add("hidden");
+          loadSettings();
+        });
+
+        $("chk-all").addEventListener("change", function () {
+          var checked = $("chk-all").checked;
+          state.selectedTxIds = new Set(
+            checked ? state.plannedUpdates.map(function (u) { return u.txId; }) : [],
+          );
+          var boxes = $("preview-body").querySelectorAll('input[type="checkbox"]');
+          boxes.forEach(function (b) { b.checked = checked; });
+          updateApplyButton();
+        });
+
+        $("btn-scan").addEventListener("click", function () {
+          $("btn-scan").disabled = true;
+          $("btn-apply").disabled = true;
+          $("apply-panel").classList.add("hidden");
+          setStatus("Scanning Lunch Money and read-only Gmail…", false);
+
+          google.script.run
+            .withSuccessHandler(function (res) {
+              $("btn-scan").disabled = false;
+              state.lastDebugLog = res.debugLog || null;
+              $("btn-copy-log").disabled = !state.lastDebugLog;
+              setStatus(res.summary || "Preview ready.", false);
+              renderViolations(res.violations || []);
+              renderPreview(res.plannedUpdates || []);
+            })
+            .withFailureHandler(function (err) {
+              $("btn-scan").disabled = false;
+              setStatus("Scan failed: " + (err && err.message ? err.message : err), true);
+            })
+            .scanAndPreview({});
+        });
+
+        $("btn-apply").addEventListener("click", function () {
+          var selected = state.plannedUpdates.filter(function (u) {
+            return state.selectedTxIds.has(u.txId);
+          });
+          if (selected.length === 0) return;
+
+          $("btn-apply").disabled = true;
+          $("btn-scan").disabled = true;
+          setStatus("Applying " + selected.length + " update(s)…", false);
+
+          google.script.run
+            .withSuccessHandler(function (res) {
+              $("btn-scan").disabled = false;
+              setStatus(res.summary || "Apply complete.", res.failedCount > 0);
+              var panel = $("apply-panel");
+              $("apply-summary").textContent = res.summary || "";
+              var list = $("apply-list");
+              list.textContent = "";
+              (res.outcomes || []).forEach(function (o) {
+                var row = document.createElement("div");
+                row.className = o.ok ? "status" : "violation";
+                row.textContent =
+                  (o.ok ? "OK " : "FAIL ") +
+                  "tx " +
+                  o.txId +
+                  " → " +
+                  o.payee +
+                  " [" +
+                  o.categoryLabel +
+                  "]" +
+                  (o.violation ? " — " + o.violation.code + ": " + o.violation.detail : "");
+                list.appendChild(row);
+              });
+              panel.classList.remove("hidden");
+              renderPreview([]);
+            })
+            .withFailureHandler(function (err) {
+              $("btn-scan").disabled = false;
+              updateApplyButton();
+              setStatus("Apply failed: " + (err && err.message ? err.message : err), true);
+            })
+            .applyPlan(selected);
+        });
+
+        $("btn-copy-log").addEventListener("click", function () {
+          if (!state.lastDebugLog) return;
+          var json = JSON.stringify(state.lastDebugLog, null, 2);
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(json).then(function () {
+              setStatus("Redacted debug log copied to clipboard.", false);
+            });
+          } else {
+            window.prompt("Copy redacted debug log:", json);
+          }
+        });
+
+        $("btn-save-settings").addEventListener("click", function () {
+          $("settings-status").textContent = "Saving…";
+          $("settings-status").className = "status";
+          google.script.run
+            .withSuccessHandler(function (s) {
+              $("in-lm-token").value = "";
+              $("in-gemini-key").value = "";
+              $("hint-lm-token").textContent = s.hasLmToken ? "Configured (" + s.lmTokenHint + ")" : "Not configured";
+              $("hint-gemini-key").textContent = s.hasGeminiApiKey ? "Configured (" + s.geminiApiKeyHint + ")" : "Not configured";
+              $("settings-status").textContent = "Settings saved.";
+            })
+            .withFailureHandler(function (err) {
+              $("settings-status").textContent = "Save failed: " + (err && err.message ? err.message : err);
+              $("settings-status").className = "status error";
+            })
+            .saveSettings({
+              lmToken: $("in-lm-token").value,
+              geminiApiKey: $("in-gemini-key").value,
+              geminiModel: $("in-gemini-model").value,
+              lookbackDays: $("in-lookback").value,
+              categoryHints: $("in-hints").value,
+            });
+        });
+
+        loadSettings();
+      })();
+    </script>
+  </body>
+</html>

@@ -1,0 +1,19 @@
+{
+  "name": "paypal-lm-gas",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "On-demand Google Apps Script Web App reconciling Deutsche Bank SEPA PayPal charges into Lunch Money API v2 via read-only Gmail receipts",
+  "scripts": {
+    "build": "node build.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test tests/*.test.ts",
+    "push": "npx.cmd @google/clasp push"
+  },
+  "devDependencies": {
+    "@types/google-apps-script": "^1.0.83",
+    "@types/node": "^24.0.0",
+    "esbuild": "^0.25.0",
+    "typescript": "^5.8.0"
+  }
+}
